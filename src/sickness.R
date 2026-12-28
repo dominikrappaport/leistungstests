@@ -7,7 +7,10 @@ library("scales")
 
 # Read from files ---------------------------------------------------------
 
-sickness <- read_csv("data/processed/sickness.csv")
+file_path = list.files(path = "data/processed/sickness",
+                       pattern = "csv",
+                       full.names = TRUE)
+sickness <- read_csv(file_path)
 
 # Reformat table ----------------------------------------------------------
 
