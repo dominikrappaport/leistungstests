@@ -1,0 +1,20 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - jauerling/index.qmd
+
+website:
+  title: "Leistungsdaten und Analyse"
+  repo-url: https://github.com/dominikrappaport/leistungstests
+  search: false
+
+lang: de
+
+format:
+  html:
+    theme: default
+    toc: true
+
+execute:
+  echo: false

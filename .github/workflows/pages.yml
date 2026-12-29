@@ -1,0 +1,44 @@
+name: Quarto-Seite
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - _quarto.yml
+      - jauerling/**
+      - data/processed/stravasegments/leaderboard_2891805.csv
+      - .github/workflows/pages.yml
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: 1.11.10
+      - run: quarto render
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}jauerling/
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -35,7 +35,7 @@ sich eine Zusammenfassung als RMarkdown-Datei.
 [trainingload.Rmd](https://github.com/dominikrappaport/leistungstests/blob/main/docs/trainingload.Rmd)
 2. [Gewichtsverlauf](https://github.com/dominikrappaport/leistungstests/blob/main/docs/weight.md) - Quellcode: 
 [weight.Rmd](https://github.com/dominikrappaport/leistungstests/blob/main/docs/weight.Rmd)
-3. [Analyse zum Anstieg auf den Jauerling](https://dominik-rappaport.shinyapps.io/FallstudieJauerling/) (mein Lieblingsanstieg), interkativ mit Hilfe von [https://shiny.posit.co/](https://shiny.posit.co/). Quellcode: [/shiny](https://github.com/dominikrappaport/leistungstests/tree/main/shiny)
+3. [Analyse zum Anstieg auf den Jauerling](https://dominikrappaport.github.io/leistungstests/jauerling/) (mein Lieblingsanstieg), interaktiv mit Hilfe von [Quarto](https://quarto.org/) und [Observable JS](https://quarto.org/docs/interactive/ojs/). Quellcode: [/jauerling](https://github.com/dominikrappaport/leistungstests/tree/main/jauerling). Die frühere Shiny-Version liegt unter [/shiny](https://github.com/dominikrappaport/leistungstests/tree/main/shiny).
 4. Diverse weitere Auswertungen im Ordner [/src](https://github.com/dominikrappaport/leistungstests/tree/main/src). Die Ausgabe erfolgt dabei immer in den Ordner [/output](https://github.com/dominikrappaport/leistungstests/tree/main/output)
 
 ## Schlussatz
