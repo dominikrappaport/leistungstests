@@ -7,7 +7,10 @@ library("scales")
 
 # Read from files ---------------------------------------------------------
 
-tl <- read_csv("data/processed/trainingload.csv")
+file_path = list.files(path = "data/processed/trainingload",
+                       pattern = "csv",
+                       full.names = TRUE)
+tl <- read_csv(file_path)
 
 # Reformat table ----------------------------------------------------------
 
@@ -30,7 +33,7 @@ tl.plot <- tl %>%
              linewidth = 1,
              colour = "#333333") +
   scale_x_date(
-    breaks = seq(as.Date("2020-01-01"), as.Date("2025-12-31"), by = "1 year"),
+    breaks = seq(as.Date("2020-01-01"), as.Date("2026-12-31"), by = "1 year"),
     date_labels = "%Y"
   ) +
   scale_y_continuous(
@@ -64,7 +67,7 @@ atl.plot <- tl %>%
              linewidth = 1,
              colour = "#333333") +
   scale_x_date(
-    breaks = seq(as.Date("2020-01-01"), as.Date("2025-12-31"), by = "1 year"),
+    breaks = seq(as.Date("2020-01-01"), as.Date("2026-12-31"), by = "1 year"),
     date_labels = "%Y"
   ) +
   scale_y_continuous(
@@ -76,14 +79,14 @@ atl.plot <- tl %>%
 
 finalise_plot(
   plot_name = tl.plot,
-  source = "Quelle: WKO5",
+  source = "Quelle: TrainingPeaks",
   width_pixels = 800,
   save_filepath = "output/tl.jpg"
 )
 
 finalise_plot(
   plot_name = tlyears.plot,
-  source = "Quelle: WKO5",
+  source = "Quelle: TrainingPeaks",
   width_pixels = 800,
   height_pixels = 3000,
   save_filepath = "output/tlyears.jpg"
@@ -91,7 +94,7 @@ finalise_plot(
 
 finalise_plot(
   plot_name = atl.plot,
-  source = "Quelle: WKO5",
+  source = "Quelle: TrainingPeaks",
   width_pixels = 800,
   save_filepath = "output/atl.jpg"
 )
