@@ -19,7 +19,10 @@ library(knitr)
 
 # Read from files ---------------------------------------------------------
 
-tl <- read_csv("data/processed/trainingload.csv")
+file_path = list.files(path = "data/processed/trainingload",
+                       pattern = "csv",
+                       full.names = TRUE)
+tl <- read_csv(file_path, show_col_types = FALSE)
 
 # Reformat table ----------------------------------------------------------
 
@@ -121,7 +124,10 @@ tl %>%
 ```{r, echo=FALSE, warning=FALSE}
 # Read from files ---------------------------------------------------------
 
-sickness <- read_csv("data/processed/sickness.csv", show_col_types = FALSE)
+file_path = list.files(path = "data/processed/sickness",
+                       pattern = "csv",
+                       full.names = TRUE)
+sickness <- read_csv(file_path, show_col_types = FALSE)
 
 # Reformat table ----------------------------------------------------------
 
@@ -156,7 +162,10 @@ kable(
 
 # Read from files ---------------------------------------------------------
 
-tl <- read_csv("data/processed/trainingload.csv", show_col_types = FALSE)
+file_path = list.files(path = "data/processed/trainingload",
+                       pattern = "csv",
+                       full.names = TRUE)
+tl <- read_csv(file_path, show_col_types = FALSE)
 
 # Reformat table ----------------------------------------------------------
 
