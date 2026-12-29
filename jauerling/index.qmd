@@ -1,0 +1,252 @@
+---
+title: "Fallstudie Jauerling, Anstieg von Gut am Steg"
+---
+
+```{=html}
+<style>
+  .cell-output-display form { --label-width: 190px; max-width: 100%; }
+  figure h2 { font-size: 1.15rem; margin: 1rem 0 0; padding: 0; border: 0; }
+  figure h3 { font-size: 0.95rem; font-weight: normal; margin: 0.25rem 0 0.75rem; }
+</style>
+```
+
+```{ojs}
+// Daten einlesen ----------------------------------------------------------
+
+leaderboard = FileAttachment("../data/processed/stravasegments/leaderboard_2891805.csv").csv()
+
+// "57:34" bzw. "1:12:05" in Minuten umrechnen
+minutes = (time) => time.split(":").reduce((sum, part) => sum * 60 + +part, 0) / 60
+
+// Leere Felder sind fehlende Werte und nicht 0
+number = (value) => (value === "" ? NaN : +value)
+
+segment = leaderboard.map((d) => ({
+  name: d.Name,
+  date: new Date(d.Date),
+  sex: d.Sex,
+  ageClass: d["Age group"],
+  weightClass: d["Weight group"],
+  speed: number(d.Speed),
+  heartRate: number(d["Heart rate"]),
+  power: number(d.Power),
+  vam: number(d.VAM),
+  time: minutes(d.Time)
+}))
+```
+
+```{ojs}
+// Hilfsfunktionen für die Darstellung -------------------------------------
+
+sexLabels = new Map([["Men", "Männer"], ["Women", "Frauen"]])
+
+germanClass = (label) =>
+  label.replace("and under", "und darunter").replace("and over", "und darüber").replace(" to ", " bis ").replace(" kg bis", " bis")
+
+format = (value, digits = 0) =>
+  Number.isFinite(value)
+    ? value.toLocaleString("de-AT", {minimumFractionDigits: digits, maximumFractionDigits: digits})
+    : "–"
+
+// Minuten als "57:34" bzw. "1:12:05"
+clock = (value) => {
+  const seconds = Math.round(value * 60);
+  const pad = (n) => String(n).padStart(2, "0");
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  return h ? `${h}:${pad(m)}:${pad(seconds % 60)}` : `${m}:${pad(seconds % 60)}`;
+}
+
+table = (header, rows) => html`<div class="table-responsive"><table class="table table-sm">
+  <thead><tr>${header.map((h, i) => html`<th class=${i ? "text-end" : ""}>${h}</th>`)}</tr></thead>
+  <tbody>${rows.map((row) => html`<tr>${row.map((cell, i) => html`<td class=${i ? "text-end" : ""}>${cell}</td>`)}</tr>`)}</tbody>
+</table></div>`
+```
+
+## Daten über den Anstieg
+
+Der Anstieg auf den Jauerling von Gut am Steg (nächst Spitz an der Donau) weist einen der größten Höhenunterschiede in der näheren Umgebung auf. Seine Eckdaten sind:
+
+| Merkmal                       | Wert |
+|:------------------------------|-----:|
+| Länge [km]                    | 7,96 |
+| Höhenmeter [m]                |  717 |
+| Durchschnittliche Steigung [%] |  8,9 |
+
+Das Segment ist auf [Strava](https://strava.com/segment/2891805) abrufbar.
+
+## Meine persönliche Bestzeit
+
+```{ojs}
+table(
+  ["Datum", "Zeit", "Geschwindigkeit [km/h]", "Herzfrequenz", "Leistung [W]", "VAM [m/h]", "Altersklasse", "Gewichtsklasse"],
+  segment
+    .filter((d) => d.name === "Dominik Rappaport")
+    .map((d) => [
+      d.date.toLocaleDateString("de-AT"),
+      clock(d.time),
+      format(d.speed, 1),
+      format(d.heartRate),
+      format(d.power),
+      format(d.vam),
+      germanClass(d.ageClass),
+      germanClass(d.weightClass)
+    ])
+)
+```
+
+## Auswertung
+
+Segmentauswertung nach Geschlecht, Gewichts- und Altersklasse inklusive Lage- und Streuungsmaße. Einträge, bei denen eine dieser Angaben fehlt, sind nicht berücksichtigt.
+
+```{ojs}
+viewof sexes = Inputs.checkbox(["Men", "Women"], {
+  label: "Geschlecht",
+  value: ["Men", "Women"],
+  format: (d) => sexLabels.get(d)
+})
+
+weightClasses = ["54 kg and under", "55 to 64 kg", "65 to 74 kg", "75 to 84 kg", "85 to 94 kg", "95 kg to 104 kg", "105 kg to 114 kg", "115 kg and over"]
+
+viewof selectedWeights = Inputs.checkbox(weightClasses, {
+  label: "Gewichtsklasse",
+  value: weightClasses,
+  format: germanClass
+})
+
+ageClasses = ["19 and under", "20 to 24", "25 to 34", "35 to 44", "45 to 54", "55 to 64", "65 to 69", "70 to 74", "75+"]
+
+viewof selectedAges = Inputs.checkbox(ageClasses, {
+  label: "Altersklasse",
+  value: ageClasses,
+  format: germanClass
+})
+
+selection = segment.filter(
+  (d) => sexes.includes(d.sex) && selectedWeights.includes(d.weightClass) && selectedAges.includes(d.ageClass)
+)
+```
+
+```{ojs}
+binWidth = 5
+
+timeDomain = [
+  Math.floor(d3.min(segment, (d) => d.time) / binWidth) * binWidth,
+  Math.ceil(d3.max(segment, (d) => d.time) / binWidth) * binWidth
+]
+
+// Je Zeitklasse und Geschlecht ein Balken, nebeneinander innerhalb der Klasse
+bars = d3.range(timeDomain[0], timeDomain[1], binWidth).flatMap((start) =>
+  ["Men", "Women"].map((sex, i) => ({
+    start,
+    sex: sexLabels.get(sex),
+    x1: start + (i * binWidth) / 2,
+    x2: start + ((i + 1) * binWidth) / 2,
+    count: selection.filter((d) => d.sex === sex && d.time >= start && d.time < start + binWidth).length
+  }))
+)
+
+Plot.plot({
+  title: "Verteilung der Zeiten",
+  subtitle: `Strava-Segment „Jauerling ganz rauf“, ${format(selection.length)} Personen`,
+  width: Math.min(width, 900),
+  height: 380,
+  marginBottom: 40,
+  color: {domain: ["Männer", "Frauen"], range: ["#1380A1", "#D07A00"], legend: true},
+  x: {domain: timeDomain, ticks: d3.range(30, timeDomain[1] + 1, width < 600 ? 20 : 10), label: "Zeit [min]"},
+  y: {label: "Anzahl", grid: true, tickFormat: (d) => (Number.isInteger(d) ? format(d) : "")},
+  marks: [
+    Plot.rectY(bars.filter((d) => d.count > 0), {
+      x1: "x1",
+      x2: "x2",
+      y: "count",
+      fill: "sex",
+      insetLeft: 1,
+      insetRight: 1,
+      title: (d) => `${d.sex}, ${d.start} bis unter ${d.start + binWidth} min: ${format(d.count)}`,
+      tip: true
+    }),
+    Plot.ruleY([0], {stroke: "#333333"})
+  ]
+})
+```
+
+```{ojs}
+statistics = [
+  ["Geschwindigkeit [km/h]", "speed", 2],
+  ["Herzfrequenz", "heartRate", 0],
+  ["Leistung [W]", "power", 0],
+  ["VAM [m/h]", "vam", 0],
+  ["Zeit [min]", "time", 2]
+].map(([label, key, digits]) => {
+  const values = selection.map((d) => d[key]).filter(Number.isFinite);
+  return [label, ...[d3.median(values), d3.mean(values), d3.deviation(values)].map((v) => format(v, digits)), format(values.length)];
+})
+
+table(["Parameter", "Median", "Mittelwert", "Standardabweichung", "Anzahl Werte"], statistics)
+```
+
+```{ojs}
+html`<details><summary>Diagrammdaten als Tabelle</summary>${table(
+  ["Zeit [min]", "Männer", "Frauen"],
+  d3.groups(bars, (d) => d.start).map(([start, [men, women]]) => [
+    `${start} bis unter ${start + binWidth}`,
+    format(men.count),
+    format(women.count)
+  ])
+)}</details>`
+```
+
+## Zielzeit ermitteln
+
+Welche Leistung ist für eine bestimmte Zeit notwendig? Berücksichtigt werden Luft-, Roll- und Steigungswiderstand.
+
+```{ojs}
+viewof riderWeight = Inputs.number([30, 200], {label: "Gewicht Fahrer [kg]", value: 63, step: 0.1})
+
+viewof gearWeight = Inputs.number([0, 50], {label: "Gewicht Ausrüstung [kg]", value: 12, step: 0.1})
+
+viewof targetTime = Inputs.range([30, 115], {label: "Zielzeit [min]", value: 57, step: 1})
+```
+
+```{ojs}
+// Leistung in Watt für eine Zeit in Minuten und ein Gesamtgewicht in kg
+requiredPower = (time, weight) => {
+  const cr = 0.005;
+  const cwa = 0.4;
+  const climb = 715;
+  const distance = 7960;
+  const seconds = time * 60;
+  const v = distance / seconds;
+  const air = cwa * 0.5 * 1.225 * v ** 3;
+  const roll = cr * weight * 9.81 * v;
+  const hill = (weight * 9.81 * climb) / seconds;
+  return air + roll + hill;
+}
+
+totalWeight = riderWeight + gearWeight
+
+targetPower = requiredPower(targetTime, totalWeight)
+
+html`<p>Für <strong>${targetTime} Minuten</strong> bei ${format(totalWeight, totalWeight % 1 ? 1 : 0)} kg Gesamtgewicht sind rund <strong>${format(targetPower)} Watt</strong> notwendig.</p>`
+```
+
+```{ojs}
+curve = d3.range(30, 115.5, 0.5).map((time) => ({time, power: requiredPower(time, totalWeight)}))
+
+Plot.plot({
+  title: "Watt bei gegebener Zeit für Anstieg Jauerling",
+  width: Math.min(width, 900),
+  height: 380,
+  marginBottom: 40,
+  x: {domain: [30, 115], ticks: d3.range(30, 116, width < 600 ? 20 : 10), label: "Zeit [min]"},
+  y: {domain: [0, d3.max(curve, (d) => d.power)], nice: true, grid: true, label: "Leistung [W]"},
+  marks: [
+    Plot.ruleY([0], {stroke: "#333333"}),
+    Plot.lineY(curve, {x: "time", y: "power", stroke: "#1380A1", strokeWidth: 2}),
+    Plot.ruleX([targetTime], {stroke: "#C0392B", strokeWidth: 1.5}),
+    Plot.dot([{time: targetTime, power: targetPower}], {x: "time", y: "power", r: 5, fill: "#C0392B", stroke: "white", strokeWidth: 2}),
+    Plot.tip(curve, Plot.pointerX({x: "time", y: "power", title: (d) => `${format(d.time, d.time % 1 ? 1 : 0)} min: ${format(d.power)} W`}))
+  ]
+})
+```
